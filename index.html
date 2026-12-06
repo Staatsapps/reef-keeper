@@ -1,0 +1,355 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Reef Keeper</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Reef Keeper">
+<meta name="theme-color" content="#04121f">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: a cozy, bright mobile game
+   IDEA a living reef you grow, seen through aquarium glass
+   PICTURE the reef scene itself: water, coral, every creature you own swimming
+   COLOUR sea teal ground, deep navy panel, coral orange accent, sun yellow for rewards
+   TYPE Fredoka display + Nunito text
+   LAYOUT one phone column: scene with counters on top 42%, tabs, scrolling shop list; centred housing on wide screens */
+:root{color-scheme:dark;--bg:#04121f;--panel:#0b2236;--panel2:#123049;--ink:#eaf6ff;--mute:#9bb8cc;--acc:#ff7a45;--acc2:#ffd23f;--ok:#3ee0b0;--line:#1d4462}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:radial-gradient(ellipse at 50% 0%,#0d3350,#04121f 70%);color:var(--ink);font:15px/1.4 Nunito,system-ui,sans-serif;overflow:hidden;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.app{height:100%;max-width:520px;margin:0 auto;display:grid;grid-template-rows:minmax(220px,42%) auto 1fr;background:var(--panel);box-shadow:0 0 0 1px #0f2c44}
+.scene{position:relative;overflow:hidden;cursor:pointer}
+.scene canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.hud{position:absolute;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));pointer-events:none;text-align:center;text-shadow:0 2px 0 #0a2a40,0 0 12px #0a2a4099}
+.bank{font:700 clamp(34px,10vw,46px)/1 Fredoka,sans-serif;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.pps{font:600 15px Fredoka,sans-serif;color:#d6f3ff;margin-top:2px}
+.chips{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px}
+.chip{font:700 12px Nunito;padding:3px 9px;border-radius:99px;background:#0b2236cc;text-shadow:none}
+.chip.y{color:var(--acc2)}.chip.o{color:var(--acc)}.chip.g{color:var(--ok)}
+.hint{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);font:600 16px Fredoka;background:#0b2236d9;padding:8px 14px;border-radius:99px;pointer-events:none;white-space:nowrap;animation:bob 1.6s ease-in-out infinite}
+@keyframes bob{50%{transform:translate(-50%,-6px)}}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));background:var(--bg);border-top:2px solid var(--line)}
+.tabs button{all:unset;text-align:center;padding:11px 2px 9px;font:600 14px Fredoka;color:var(--mute);cursor:pointer;border-bottom:3px solid transparent}
+.tabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
+.tabs .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--acc2);margin-left:4px;vertical-align:2px}
+.list{overflow-y:auto;overscroll-behavior:contain;padding:10px 12px calc(14px + env(safe-area-inset-bottom,0px))}
+.bar span{flex:1 1 150px}
+.seg{flex:none}
+.bar{flex-wrap:wrap;display:flex;justify-content:space-between;align-items:center;gap:8px;margin:0 2px 8px;color:var(--mute);font-size:13px}
+.seg{display:flex;background:var(--bg);border-radius:10px;padding:3px}
+.seg button{all:unset;padding:5px 11px;border-radius:8px;font:700 13px Nunito;color:var(--mute);cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--panel2);color:var(--ink)}
+.row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:10px;align-items:center;padding:8px;border-radius:14px;background:var(--panel2);margin-bottom:8px}
+.row.locked{opacity:.45}
+.ic{width:52px;height:52px;border-radius:12px;background:#0a2a40}
+.nm{font:600 16px Fredoka;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nm small{font:800 13px Nunito;color:var(--acc2);margin-left:4px}
+.sub{font-size:13px;color:var(--mute)}
+.btn{all:unset;box-sizing:border-box;min-width:86px;min-height:44px;padding:6px 10px;border-radius:12px;background:var(--acc);color:#2a0c00;font:600 15px Fredoka;text-align:center;cursor:pointer;line-height:1.15;box-shadow:0 3px 0 #b94a1d;white-space:nowrap}
+.boostbtn{position:absolute;right:max(12px,env(safe-area-inset-right,0px));bottom:12px;min-width:0}
+[hidden]{display:none!important}
+.btn small{display:block;font:800 11px Nunito;opacity:.8}
+.btn:active{transform:translateY(2px);box-shadow:0 1px 0 #b94a1d}
+.btn[disabled]{background:#24465f;color:#7f9cb0;box-shadow:0 3px 0 #173246;cursor:default}
+.btn.y{background:var(--acc2);color:#3a2a00;box-shadow:0 3px 0 #b8901b}
+.btn.g{background:var(--ok);color:#00291d;box-shadow:0 3px 0 #1f9a74}
+.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+.card{background:var(--panel2);border-radius:16px;padding:14px;margin-bottom:10px}
+.card h3{margin:0 0 4px;font:600 19px Fredoka}
+.card p{margin:0 0 10px;color:var(--mute)}
+.big{font:700 30px Fredoka;color:var(--acc2)}
+.tag{display:inline-block;font:800 11px Nunito;padding:2px 7px;border-radius:6px;background:#3a2a6b;color:#d9c9ff;margin-left:6px;vertical-align:2px}
+.sw{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.th{border-radius:14px;padding:8px;background:var(--bg);text-align:center;font:600 14px Fredoka;border:2px solid transparent}
+.th.on{border-color:var(--ok)}
+.th i{display:block;height:54px;border-radius:10px;margin-bottom:6px}
+.th .btn{min-width:0;width:100%;margin-top:6px;min-height:38px;font-size:14px}
+.modal{position:fixed;inset:0;background:#020a12cc;display:grid;place-items:center;padding:20px;z-index:9}
+.box{background:var(--panel);border:2px solid var(--line);border-radius:20px;padding:20px;max-width:360px;width:100%;text-align:center}
+.box h2{font:700 24px Fredoka;margin:0 0 6px}
+.box p{color:var(--mute);margin:0 0 14px}
+.box .acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.adv{height:150px;border-radius:14px;margin-bottom:12px;display:grid;place-items:center;background:repeating-linear-gradient(45deg,#16374f 0 14px,#123049 14px 28px);font:700 15px Fredoka;color:#cfe6f5}
+.adv b{font-size:40px;display:block}
+.ph{font:800 11px Nunito;color:#ffb38f;background:#4a1e0c;border-radius:6px;padding:3px 8px;display:inline-block;margin-bottom:10px}
+.toast{position:fixed;left:50%;top:calc(42% - 30px);transform:translateX(-50%);background:var(--acc2);color:#3a2a00;font:600 15px Fredoka;padding:8px 14px;border-radius:99px;z-index:8;pointer-events:none;white-space:nowrap;transition:opacity .4s}
+.foot{font-size:12px;color:#6f8ea4;text-align:center;margin-top:6px}
+@media(min-width:700px){.app{margin-block:0;border-radius:0}}
+@media(prefers-reduced-motion:reduce){.hint{animation:none}}
+
+html{background:#04121f}
+.app{padding-bottom:env(safe-area-inset-bottom,0px)}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="scene" id="scene">
+    <canvas id="cv"></canvas>
+    <div class="hud">
+      <div class="bank" id="bank">0</div>
+      <div class="pps" id="pps">plankton · 0 per second</div>
+      <div class="chips" id="chips"></div>
+    </div>
+    <div class="hint" id="hint">Tap the water to gather plankton</div>
+    <button class="btn y boostbtn" id="boostBtn">2× boost<small>watch ad</small></button>
+  </div>
+  <div class="tabs" role="tablist">
+    <button role="tab" data-t="creatures" aria-selected="true">Creatures</button>
+    <button role="tab" data-t="upgrades" aria-selected="false">Upgrades</button>
+    <button role="tab" data-t="tide" aria-selected="false">Tide</button>
+    <button role="tab" data-t="shop" aria-selected="false">Shop</button>
+  </div>
+  <div class="list" id="list"></div>
+</div>
+<div class="modal" id="modal" hidden><div class="box" id="box"></div></div>
+
+<script>
+{
+// ---------- data ----------
+const CR=[
+ {id:'krill',n:'Krill swarm',cost:10,rate:.2,col:'#ff9fb2',shape:'krill',d:'A cloud of tiny grazers'},
+ {id:'goby',n:'Goby',cost:120,rate:1.5,col:'#ffb23f',shape:'fish',s:13,d:'Small, busy, always hungry'},
+ {id:'jelly',n:'Moon jelly',cost:1500,rate:12,col:'#c9a7ff',shape:'jelly',s:16,d:'Drifts and filters the water'},
+ {id:'puffer',n:'Pufferfish',cost:18000,rate:90,col:'#f2e27a',shape:'puffer',s:16,d:'Puffs up, stirs up plankton'},
+ {id:'octo',n:'Octopus',cost:220000,rate:600,col:'#ff6b6b',shape:'octo',s:20,d:'Eight arms, eight times the work'},
+ {id:'turtle',n:'Sea turtle',cost:3e6,rate:4000,col:'#6fd08c',shape:'turtle',s:24,d:'Slow, steady, very old'},
+ {id:'ray',n:'Manta ray',cost:4.5e7,rate:28000,col:'#5b8bd6',shape:'ray',s:30,d:'Sweeps huge blooms in one pass'},
+ {id:'whale',n:'Blue whale',cost:7e8,rate:200000,col:'#3f6fb5',shape:'whale',s:52,d:'The reef\'s gentle giant'},
+];
+const MIL=[25,50,100,200,300];
+const UP=[];
+CR.forEach((c,i)=>{[[1,10],[10,60],[25,500],[50,8000],[100,2e5]].forEach(([need,m],k)=>UP.push({id:c.id+k,n:['Better','Bigger','Happier','Shinier','Legendary'][k]+' '+c.n.toLowerCase().replace(' swarm','')+(c.id==='krill'?' swarms':'s'),cost:c.cost*m,c:c.id,need,d:c.n+' gather 2× as much'}))});
+[50,2e3,1e5,5e6,2.5e8,1.2e10].forEach((cost,k)=>UP.push({id:'tap'+k,n:['Wider net','Sturdy net','Silk net','Bubble net','Tidal net','Moon net'][k],cost,tap:1,d:'Taps worth 2× and +1% of your per second'}));
+[5e4,5e6,5e8,5e10,5e12,5e14].forEach((cost,k)=>UP.push({id:'cur'+k,n:['Warm current','Gulf stream','Spring tide','Coral spawn','Kelp bloom','Deep upwelling'][k],cost,glob:1,d:'Everything gathers 1.5×'}));
+const TH=[
+ {id:'sunlit',n:'Sunlit shallows',price:0,top:'#3fd0d8',deep:'#0a4f7a',sand:'#f1d49a',sand2:'#d8b571',coral:['#ff7a6b','#ff9e5e','#ffd166','#ff6fa8']},
+ {id:'kelp',n:'Kelp forest',price:15,top:'#6fd3a0',deep:'#0b3d3a',sand:'#cdb98a',sand2:'#a9925f',coral:['#3f9d4f','#8acb5a','#2f7a43','#c6e26a']},
+ {id:'twilight',n:'Twilight reef',price:30,top:'#6a5ad0',deep:'#120c3a',sand:'#8c80b8',sand2:'#6a5e98',coral:['#ff5fcf','#55e6ff','#b48cff','#ffe066']},
+ {id:'vent',n:'Lava vent',price:50,top:'#d0603f',deep:'#1c0a12',sand:'#4a3236',sand2:'#2e1d22',coral:['#ffb03f','#ff5f3f','#ffe27a','#ff8a5f']},
+];
+// MONETIZATION HOOK: in-app purchase catalog. Wire to App Store / Google Play billing in the real build.
+const IAP=[
+ {id:'shells40',n:'Handful of shells',d:'40 shells for reef themes',price:'$0.99',give:s=>s.shells+=40},
+ {id:'shells250',n:'Bucket of shells',d:'250 shells, best value',price:'$4.99',give:s=>s.shells+=250},
+ {id:'autoboost',n:'Endless current',d:'2× boost always on, no ads needed',price:'$3.99',give:s=>s.autoBoost=true},
+ {id:'supporter',n:'Supporter pack',d:'Every theme + offline time up to 12 hours',price:'$2.99',give:s=>{s.supporter=true;TH.forEach(t=>{if(!s.themes.includes(t.id))s.themes.push(t.id)})}},
+];
+
+// ---------- state ----------
+const fresh=()=>({pl:15,run:0,life:0,own:{krill:1},up:[],pearls:0,shells:0,themes:['sunlit'],theme:'sunlit',boostUntil:0,frenzyUntil:0,saved:Date.now(),taps:0,autoBoost:false,supporter:false,mil:{},tides:0});
+let S=fresh();
+const own=id=>S.own[id]||0;
+const has=id=>S.up.includes(id);
+const now=()=>Date.now();
+function cMult(c){let m=1;UP.forEach(u=>{if(u.c===c.id&&has(u.id))m*=2});MIL.forEach(x=>{if(own(c.id)>=x)m*=2});return m}
+function glob(){let m=1+.05*S.pearls;UP.forEach(u=>{if(u.glob&&has(u.id))m*=1.5});if(S.autoBoost||S.boostUntil>now())m*=2;if(S.frenzyUntil>now())m*=7;return m}
+function basePps(){return CR.reduce((a,c)=>a+c.rate*own(c.id)*cMult(c),0)*(1+.05*S.pearls)*UP.reduce((m,u)=>u.glob&&has(u.id)?m*1.5:m,1)}
+function pps(){return CR.reduce((a,c)=>a+c.rate*own(c.id)*cMult(c),0)*glob()}
+function tapVal(){const lv=UP.filter(u=>u.tap&&has(u.id)).length;return Math.max(1,2**lv*(1+.05*S.pearls)*(S.frenzyUntil>now()?7:1)+pps()*.01*lv)}
+const price=(c,k)=>{const b=c.cost*1.15**own(c.id);return b*(1.15**k-1)/.15};
+const maxAff=c=>Math.max(0,Math.floor(Math.log(S.pl*.15/(c.cost*1.15**own(c.id))+1)/Math.log(1.15)));
+function earn(x){S.pl+=x;S.run+=x;S.life+=x}
+const U=['K','M','B','T','Qa','Qi','Sx','Sp','Oc','No','Dc'];
+function fmt(n){if(n<1000)return n<10&&n%1?n.toFixed(1):String(Math.floor(n));let i=-1;while(n>=1000&&i<U.length-1){n/=1000;i++}return (n<10?n.toFixed(2):n<100?n.toFixed(1):Math.floor(n))+U[i]}
+function fmtT(ms){const s=Math.ceil(ms/1000);return s>=3600?Math.floor(s/3600)+'h '+Math.floor(s%3600/60)+'m':s>=60?Math.floor(s/60)+'m '+String(s%60).padStart(2,'0')+'s':s+'s'}
+const pearlGain=()=>Math.floor(Math.sqrt(S.run/1e6));
+
+function save(){S.saved=now();try{localStorage.setItem('reefkeeper1',JSON.stringify(S))}catch(e){}}
+function load(data){let d=data&&data.S;if(!d){try{d=JSON.parse(localStorage.getItem('reefkeeper1')||'null')}catch(e){d=null}}if(d)S=Object.assign(fresh(),d)}
+
+// ---------- DOM ----------
+const $=id=>document.getElementById(id);
+const list=$('list'),modal=$('modal'),box=$('box');
+let tab='creatures',buyN=1,shown=null;
+function toast(t){const e=document.createElement('div');e.className='toast';e.textContent=t;document.body.appendChild(e);setTimeout(()=>e.style.opacity=0,1700);setTimeout(()=>e.remove(),2200)}
+function openModal(html,bind){box.innerHTML=html;modal.hidden=false;bind&&bind(box)}
+function closeModal(){modal.hidden=true;box.innerHTML='';clearInterval(adTimer)}
+modal.addEventListener('click',e=>{if(e.target===modal&&!box.querySelector('.adv'))closeModal()});
+
+document.querySelectorAll('.tabs button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));render(true);list.scrollTop=0});
+
+function icon(c){return `<canvas class="ic" data-ic="${c.id}" width="104" height="104"></canvas>`}
+function render(force){
+  const key=tab+'|'+(tab==='upgrades'?avail().map(u=>u.id).join():tab==='creatures'?CR.filter(c=>unlocked(c)).length+'|'+buyN:tab==='shop'?S.themes.join()+S.theme+S.autoBoost+S.supporter:'');
+  if(force||key!==shown){shown=key;build()}
+  update();
+}
+const unlocked=c=>{const i=CR.indexOf(c);return i===0||own(c.id)>0||S.life>=c.cost*.4||own(CR[i-1].id)>0};
+function avail(){return UP.filter(u=>!has(u.id)&&(u.c?own(u.c)>=u.need:u.tap?S.life>=u.cost*.3:S.life>=u.cost*.2)).sort((a,b)=>a.cost-b.cost)}
+function build(){
+  let h='';
+  if(tab==='creatures'){
+    h+=`<div class="bar"><span>Each creature gathers plankton for you, even while you're away.</span><div class="seg">${[1,10,'max'].map(n=>`<button data-bn="${n}" aria-pressed="${buyN==n}">${n==='max'?'Max':'×'+n}</button>`).join('')}</div></div>`;
+    let lk=0;CR.forEach(c=>{if(!unlocked(c)){if(lk++)return;h+=`<div class="row locked"><div class="ic"></div><div><div class="nm">???</div><div class="sub">Gather more plankton to discover</div></div><div></div></div>`;return}
+      h+=`<div class="row" data-c="${c.id}">${icon(c)}<div><div class="nm">${c.n}<small data-o></small></div><div class="sub" data-s></div></div><button class="btn" data-buy="${c.id}">Buy<small data-p></small></button></div>`});
+  }else if(tab==='upgrades'){
+    const a=avail();
+    h+=a.length?a.map(u=>`<div class="row">${u.c?icon(CR.find(c=>c.id===u.c)):`<div class="ic" style="display:grid;place-items:center;font:700 22px Fredoka;color:${u.tap?'#ffd23f':'#3ee0b0'}">${u.tap?'✦':'≈'}</div>`}<div><div class="nm">${u.n}</div><div class="sub">${u.d}</div></div><button class="btn" data-up="${u.id}">Buy<small>${fmt(u.cost)}</small></button></div>`).join(''):`<div class="card"><h3>Nothing new yet</h3><p>Upgrades appear as your reef grows. Own 1, 10, 25, 50 and 100 of a creature to find theirs.</p></div>`;
+    h+=`<div class="foot">Owning 25, 50, 100, 200 and 300 of a creature also doubles its output and gives 2 shells.</div>`;
+  }else if(tab==='tide'){
+    h+=`<div class="card"><h3>Pearls</h3><div class="big" data-pearls></div><p data-pb></p></div>
+    <div class="card"><h3>Return with the tide</h3><p>Start your reef again from scratch and keep your pearls. Every pearl makes everything gather 5% more, forever. You earn pearls from plankton gathered this tide.</p>
+    <p>Gathered this tide: <b data-run></b><br>Pearls you'd get now: <b data-gain style="color:var(--acc2)"></b></p><button class="btn y" data-tide style="width:100%">Return with the tide</button></div>
+    <div class="card"><h3>Your reef</h3><p data-stats></p></div>`;
+  }else{
+    h+=`<div class="card"><h3>Shells <span class="big" data-shells style="font-size:22px;margin-left:6px"></span></h3><p>Earn shells by tapping the golden sunfish and reaching creature milestones. Spend them on reef themes. Themes are looks only and never change how fast you grow.</p>
+    <div class="sw">${TH.map(t=>{const o=S.themes.includes(t.id),on=S.theme===t.id;return `<div class="th${on?' on':''}"><i style="background:linear-gradient(${t.top},${t.deep} 70%,${t.sand} 70%)"></i>${t.n}<button class="btn${o?' ghost':''}" data-th="${t.id}" ${on?'disabled':''}>${on?'In use':o?'Use':'🐚 '+t.price}</button></div>`}).join('')}</div></div>
+    <div class="card"><h3>Support the reef <span class="tag">placeholder</span></h3><p>Optional extras. Nothing here is needed to reach the end of the game.</p>
+    ${IAP.map(p=>{const done=(p.id==='autoboost'&&S.autoBoost)||(p.id==='supporter'&&S.supporter);return `<div class="row"><div class="ic" style="display:grid;place-items:center;font:700 22px Fredoka;color:var(--acc2)">${p.id.startsWith('shells')?'🐚':p.id==='autoboost'?'»':'♥'}</div><div><div class="nm">${p.n}</div><div class="sub">${p.d}</div></div><button class="btn y" data-iap="${p.id}" ${done?'disabled':''}>${done?'Owned':p.price}</button></div>`}).join('')}
+    </div><div class="foot">Prototype build. No real purchases or ads; buttons simulate them so the flow can be tested.</div>`;
+  }
+  list.innerHTML=h;
+  list.querySelectorAll('[data-ic]').forEach(cv=>drawIcon(cv,CR.find(c=>c.id===cv.dataset.ic)));
+}
+list.addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.bn){buyN=b.dataset.bn==='max'?'max':+b.dataset.bn;render(true)}
+  else if(b.dataset.buy){const c=CR.find(x=>x.id===b.dataset.buy);let k=buyN==='max'?maxAff(c):buyN;if(k<1)return;const p=price(c,k);if(p>S.pl)return;S.pl-=p;S.own[c.id]=own(c.id)+k;addSwimmers(c);checkMil(c);render()}
+  else if(b.dataset.up){const u=UP.find(x=>x.id===b.dataset.up);if(S.pl<u.cost)return;S.pl-=u.cost;S.up.push(u.id);toast(u.n+'!');render()}
+  else if(b.dataset.th){const t=TH.find(x=>x.id===b.dataset.th);if(S.themes.includes(t.id)){S.theme=t.id;paintBg()}else if(S.shells>=t.price){S.shells-=t.price;S.themes.push(t.id);S.theme=t.id;paintBg();toast(t.n+' unlocked')}else toast('Need '+(t.price-S.shells)+' more shells');render(true)}
+  else if(b.dataset.iap)purchase(IAP.find(p=>p.id===b.dataset.iap));
+  else if(b.hasAttribute('data-tide'))tide();
+  save();
+});
+function checkMil(c){MIL.forEach(x=>{const k=c.id+x;if(own(c.id)>=x&&!S.mil[k]){S.mil[k]=1;S.shells+=2;toast(`${x} ${c.n.toLowerCase()}! 2× output, +2 shells`)}})}
+function update(){
+  const p=pps();
+  $('bank').textContent=fmt(S.pl);
+  $('pps').textContent='plankton · '+fmt(p)+' per second';
+  const ch=[];const t=now();
+  if(S.frenzyUntil>t)ch.push(`<span class="chip y">Sunfish frenzy 7× · ${fmtT(S.frenzyUntil-t)}</span>`);
+  if(S.autoBoost)ch.push(`<span class="chip g">2× current · always on</span>`);else if(S.boostUntil>t)ch.push(`<span class="chip g">2× boost · ${fmtT(S.boostUntil-t)}</span>`);
+  if(S.pearls)ch.push(`<span class="chip o">${S.pearls} pearls · +${S.pearls*5}%</span>`);
+  const chs=ch.join('');if($('chips').innerHTML!==chs)$('chips').innerHTML=chs;
+  $('boostBtn').hidden=S.autoBoost||S.boostUntil-t>26*60e3;
+  $('hint').hidden=S.taps>=8;
+  if(tab==='creatures')CR.forEach(c=>{const r=list.querySelector(`[data-c="${c.id}"]`);if(!r)return;const k=buyN==='max'?Math.max(1,maxAff(c)):buyN,pr=price(c,k);
+    r.querySelector('[data-o]').textContent=own(c.id)?'×'+own(c.id):'';
+    r.querySelector('[data-s]').textContent=own(c.id)?fmt(c.rate*cMult(c)*glob())+'/s each · '+fmt(c.rate*cMult(c)*glob()*own(c.id))+'/s total':c.d+' · '+fmt(c.rate*cMult(c)*glob())+'/s';
+    const b=r.querySelector('button');b.firstChild.textContent=buyN==='max'?'Buy '+(maxAff(c)||1):buyN>1?'Buy '+k:'Buy';r.querySelector('[data-p]').textContent=fmt(pr);b.disabled=pr>S.pl});
+  if(tab==='upgrades')list.querySelectorAll('[data-up]').forEach(b=>b.disabled=UP.find(u=>u.id===b.dataset.up).cost>S.pl);
+  if(tab==='tide'){const q=s=>list.querySelector(s);q('[data-pearls]').textContent=S.pearls;q('[data-pb]').textContent=`Your pearls make everything gather +${S.pearls*5}%.`;q('[data-run]').textContent=fmt(S.run);const g=pearlGain();q('[data-gain]').textContent=g?'+'+g:'none yet (need 1M)';q('[data-tide]').disabled=g<1;
+    q('[data-stats]').textContent=`${CR.reduce((a,c)=>a+own(c.id),0)} creatures · ${fmt(S.life)} plankton gathered all time · ${S.tides} tides · ${S.taps} taps`}
+  if(tab==='shop'){const e=list.querySelector('[data-shells]');if(e)e.textContent=S.shells}
+  document.querySelector('[data-t=upgrades]').innerHTML='Upgrades'+(avail().some(u=>u.cost<=S.pl)?'<span class="dot"></span>':'');
+}
+function tide(){const g=pearlGain();if(g<1)return;
+  openModal(`<h2>Return with the tide?</h2><p>Your creatures, upgrades and plankton reset. You keep ${S.pearls+g} pearls (+${(S.pearls+g)*5}% forever), shells and themes.</p><div class="acts"><button class="btn ghost" data-x>Not yet</button><button class="btn y" data-go>Go (+${g} pearls)</button></div>`,b=>{
+    b.querySelector('[data-x]').onclick=closeModal;
+    b.querySelector('[data-go]').onclick=()=>{S.pearls+=g;S.tides++;S.pl=15;S.run=0;S.own={krill:1};S.up=[];S.mil={};S.frenzyUntil=0;sw.length=0;CR.forEach(addSwimmers);closeModal();tab='creatures';document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x.dataset.t==='creatures'));render(true);save();toast('A new tide. +'+g+' pearls')}});
+}
+
+// ---------- MONETIZATION HOOKS (placeholders) ----------
+let adTimer;
+// MONETIZATION HOOK: rewarded video ad. Replace showRewardedAd with the ad SDK's rewarded call (e.g. AdMob / AppLovin).
+// Reward is granted only when the viewer finishes. There are no forced or interstitial ads anywhere.
+function showRewardedAd(label,onReward){
+  let left=3;
+  openModal(`<div class="ph">AD PLACEHOLDER</div><div class="adv"><div><b data-n>3</b>A rewarded video plays here</div></div><p>Reward: ${label}</p><div class="acts"><button class="btn ghost" data-x>Skip (no reward)</button></div>`,b=>{
+    b.querySelector('[data-x]').onclick=closeModal;
+    adTimer=setInterval(()=>{left--;const n=b.querySelector('[data-n]');if(n)n.textContent=left;if(left<=0){clearInterval(adTimer);b.querySelector('.acts').innerHTML='<button class="btn g" data-ok>Collect reward</button>';b.querySelector('[data-ok]').onclick=()=>{closeModal();onReward();save();render(true)}}},1000)});
+}
+// MONETIZATION HOOK: in-app purchase. Replace with store billing; grant only after the store confirms.
+function purchase(p){
+  openModal(`<div class="ph">PURCHASE PLACEHOLDER</div><h2>${p.n}</h2><p>${p.d}. In the real app this opens App Store or Google Play checkout for ${p.price}. No money is charged here.</p><div class="acts"><button class="btn ghost" data-x>Cancel</button><button class="btn y" data-ok>Simulate purchase</button></div>`,b=>{
+    b.querySelector('[data-x]').onclick=closeModal;b.querySelector('[data-ok]').onclick=()=>{p.give(S);closeModal();toast('Thanks for supporting the reef!');save();render(true)}});
+}
+$('boostBtn').onclick=e=>{e.stopPropagation();showRewardedAd('2× gathering for 4 minutes (stacks up to 30 minutes)',()=>{S.boostUntil=Math.min(Math.max(S.boostUntil,now())+4*60e3,now()+30*60e3);toast('2× boost on')})};
+
+function offline(){
+  const away=now()-S.saved,cap=(S.supporter?12:4)*3600e3,t=Math.min(away,cap);
+  if(away<60e3)return;
+  const base=basePps(),bonusSecs=Math.max(0,Math.min(S.boostUntil,S.saved+t)-S.saved)/1000;
+  const got=base*(t/1000+bonusSecs)+(S.autoBoost?base*t/1000:0);
+  if(got<1)return;
+  earn(got);
+  openModal(`<h2>Welcome back!</h2><p>Your reef gathered while you were away for ${fmtT(t)}${away>cap?' (max '+(cap/3600e3)+'h)':''}.</p><div class="big" style="margin-bottom:14px">+${fmt(got)}</div><div class="acts"><button class="btn ghost" data-x>Collect</button><button class="btn y" data-ad>Double it<small>watch ad</small></button></div>`,b=>{
+    b.querySelector('[data-x]').onclick=closeModal;
+    b.querySelector('[data-ad]').onclick=()=>showRewardedAd('+'+fmt(got)+' plankton',()=>{earn(got);toast('+'+fmt(got)+' plankton')})});
+}
+
+// ---------- scene ----------
+const cv=$('cv'),scene=$('scene');let ctx=cv.getContext('2d');
+let W=0,H=0,DPR=1,bg=null;
+const sw=[];const fx=[];let sun=null,nextSun=now()+40e3;
+const cap={krill:1,goby:6,jelly:4,puffer:3,octo:2,turtle:2,ray:2,whale:1};
+const band={krill:[.35,.7],goby:[.3,.75],jelly:[.25,.5],puffer:[.4,.72],octo:[.68,.78],turtle:[.35,.6],ray:[.3,.55],whale:[.38,.5]};
+function addSwimmers(c){const have=sw.filter(s=>s.k===c.id).length,want=Math.min(cap[c.id],own(c.id));for(let i=have;i<want;i++){const d=Math.random()<.5?1:-1,b=band[c.id];sw.push({k:c.id,c,x:Math.random(),y:b[0]+Math.random()*(b[1]-b[0]),d,v:(.02+Math.random()*.03)*(c.id==='whale'?.5:1),ph:Math.random()*7})}}
+function resize(){const r=scene.getBoundingClientRect();DPR=Math.min(2,window.devicePixelRatio||1);W=r.width;H=r.height;cv.width=W*DPR;cv.height=H*DPR;paintBg()}
+function paintBg(){
+  const t=TH.find(x=>x.id===S.theme)||TH[0];bg=document.createElement('canvas');bg.width=W*DPR;bg.height=H*DPR;const g=bg.getContext('2d');g.scale(DPR,DPR);
+  const gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,t.top);gr.addColorStop(1,t.deep);g.fillStyle=gr;g.fillRect(0,0,W,H);
+  g.globalAlpha=.09;g.fillStyle='#fff';for(let i=0;i<5;i++){const x=W*(.1+i*.22);g.beginPath();g.moveTo(x,0);g.lineTo(x+40,0);g.lineTo(x-30+i*10,H);g.lineTo(x-90+i*10,H);g.fill()}g.globalAlpha=1;
+  let sd=7;const rnd=()=>(sd=sd*16807%2147483647)/2147483647;
+  const fy=H*.82;g.fillStyle=t.sand2;g.beginPath();g.moveTo(0,H);for(let x=0;x<=W;x+=20)g.lineTo(x,fy-6+Math.sin(x/60)*6);g.lineTo(W,H);g.fill();
+  g.fillStyle=t.sand;g.beginPath();g.moveTo(0,H);for(let x=0;x<=W;x+=20)g.lineTo(x,fy+6+Math.sin(x/45+1)*5);g.lineTo(W,H);g.fill();
+  for(let i=0;i<Math.ceil(W/38);i++){const x=rnd()*W,y=fy+8+rnd()*14,col=t.coral[i%4],h=24+rnd()*46,k=Math.floor(rnd()*3);g.fillStyle=col;g.strokeStyle=col;g.lineCap='round';
+    if(k===0){g.lineWidth=7;for(let j=-1;j<=1;j++){g.beginPath();g.moveTo(x,y);g.quadraticCurveTo(x+j*14,y-h*.6,x+j*18,y-h);g.stroke()}}
+    else if(k===1){g.beginPath();g.ellipse(x,y-h*.25,h*.4,h*.3,0,Math.PI,0);g.fill();g.fillStyle='#0003';for(let j=0;j<4;j++){g.beginPath();g.arc(x-h*.25+j*h*.17,y-h*.3,2,0,7);g.fill()}}
+    else{g.lineWidth=4;g.beginPath();g.moveTo(x,y);g.lineTo(x,y-h*.7);g.stroke();g.beginPath();g.arc(x,y-h*.75,6,0,7);g.fill()}}
+  for(let i=0;i<10;i++){g.fillStyle='#fff6';g.beginPath();g.arc(rnd()*W,fy+18+rnd()*(H-fy-18),1.5+rnd()*2,0,7);g.fill()}
+}
+function eye(x,y,r){ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fill();ctx.fillStyle='#10202c';ctx.beginPath();ctx.arc(x+r*.25,y,r*.55,0,7);ctx.fill()}
+function shade(hex,a){const n=parseInt(hex.slice(1),16),f=v=>Math.max(0,Math.min(255,Math.round(v*a)));return`rgb(${f(n>>16)},${f(n>>8&255)},${f(n&255)})`}
+function drawCreature(c,x,y,d,t,s){
+  s=s||c.s;ctx.save();ctx.translate(x,y);ctx.scale(d,1);const w=Math.sin(t*6);
+  if(c.shape==='fish'){ctx.fillStyle=shade(c.col,.8);ctx.beginPath();ctx.moveTo(-s*.8,0);ctx.lineTo(-s*1.5,-s*.55+w*2);ctx.lineTo(-s*1.5,s*.55+w*2);ctx.fill();ctx.fillStyle=c.col;ctx.beginPath();ctx.ellipse(0,0,s,s*.6,0,0,7);ctx.fill();ctx.fillStyle=shade(c.col,.75);ctx.fillRect(-s*.2,-s*.58,s*.18,s*1.16);eye(s*.5,-s*.12,s*.2)}
+  else if(c.shape==='puffer'){ctx.strokeStyle=shade(c.col,.7);ctx.lineWidth=2;for(let a=0;a<12;a++){const q=a/12*6.28;ctx.beginPath();ctx.moveTo(Math.cos(q)*s*.8,Math.sin(q)*s*.8);ctx.lineTo(Math.cos(q)*s*1.15,Math.sin(q)*s*1.15);ctx.stroke()}ctx.fillStyle=c.col;ctx.beginPath();ctx.arc(0,0,s*.9,0,7);ctx.fill();ctx.fillStyle='#fff8';ctx.beginPath();ctx.ellipse(0,s*.35,s*.6,s*.35,0,0,7);ctx.fill();eye(s*.4,-s*.2,s*.22);ctx.fillStyle=shade(c.col,.8);ctx.beginPath();ctx.moveTo(-s*.8,0);ctx.lineTo(-s*1.3,-s*.4+w*2);ctx.lineTo(-s*1.3,s*.4+w*2);ctx.fill()}
+  else if(c.shape==='jelly'){ctx.scale(d,1);ctx.strokeStyle=c.col+'aa';ctx.lineWidth=2;for(let i=-2;i<=2;i++){ctx.beginPath();ctx.moveTo(i*s*.3,0);for(let j=1;j<=5;j++)ctx.lineTo(i*s*.3+Math.sin(t*3+j+i)*3,j*s*.32);ctx.stroke()}ctx.fillStyle=c.col+'dd';ctx.beginPath();ctx.ellipse(0,0,s*(1+w*.05),s*.8,0,Math.PI,0);ctx.fill();ctx.fillStyle='#fff5';ctx.beginPath();ctx.ellipse(-s*.3,-s*.45,s*.2,s*.12,-.4,0,7);ctx.fill()}
+  else if(c.shape==='octo'){ctx.strokeStyle=c.col;ctx.lineWidth=s*.22;ctx.lineCap='round';for(let i=0;i<6;i++){ctx.beginPath();ctx.moveTo(-s*.6+i*s*.24,s*.3);ctx.quadraticCurveTo(-s*.8+i*s*.3+Math.sin(t*3+i)*5,s*.9,-s*.9+i*s*.36,s*1.3+Math.cos(t*3+i)*3);ctx.stroke()}ctx.fillStyle=c.col;ctx.beginPath();ctx.ellipse(0,-s*.1,s*.75,s*.7,0,0,7);ctx.fill();ctx.fillStyle='#fff4';ctx.beginPath();ctx.arc(-s*.25,-s*.45,s*.15,0,7);ctx.fill();eye(-s*.25,0,s*.17);eye(s*.25,0,s*.17)}
+  else if(c.shape==='turtle'){ctx.fillStyle='#b8d98a';const f=Math.sin(t*2)*.5;[[s*.5,s*.35,f],[-s*.5,s*.35,-f]].forEach(([fx2,fy2,r])=>{ctx.save();ctx.translate(fx2,fy2);ctx.rotate(r+.4);ctx.beginPath();ctx.ellipse(0,s*.25,s*.15,s*.4,0,0,7);ctx.fill();ctx.restore()});ctx.beginPath();ctx.ellipse(s*1.05,-s*.05,s*.32,s*.25,0,0,7);ctx.fill();ctx.fillStyle=shade(c.col,.7);ctx.beginPath();ctx.ellipse(0,0,s,s*.65,0,0,7);ctx.fill();ctx.fillStyle=c.col;ctx.beginPath();ctx.ellipse(0,-s*.05,s*.82,s*.5,0,0,7);ctx.fill();ctx.strokeStyle=shade(c.col,.65);ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(-s*.3,-s*.5);ctx.lineTo(-s*.3,s*.4);ctx.moveTo(s*.3,-s*.5);ctx.lineTo(s*.3,s*.4);ctx.stroke();eye(s*1.15,-s*.12,s*.1)}
+  else if(c.shape==='ray'){const f=Math.sin(t*2.5)*s*.35;ctx.fillStyle=c.col;ctx.beginPath();ctx.moveTo(s*.9,0);ctx.quadraticCurveTo(s*.2,-s*.2,-s*.2,-s*1.1-f);ctx.quadraticCurveTo(-s*.4,-s*.3,-s*.7,0);ctx.quadraticCurveTo(-s*.4,s*.3,-s*.2,s*1.1+f);ctx.quadraticCurveTo(s*.2,s*.2,s*.9,0);ctx.fill();ctx.strokeStyle=c.col;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(-s*.7,0);ctx.lineTo(-s*1.6,Math.sin(t*3)*4);ctx.stroke();ctx.fillStyle='#fff3';ctx.beginPath();ctx.ellipse(s*.2,0,s*.35,s*.15,0,0,7);ctx.fill();eye(s*.65,-s*.12,s*.08)}
+  else if(c.shape==='whale'){ctx.fillStyle=c.col;ctx.beginPath();ctx.moveTo(-s*.9,0);ctx.lineTo(-s*1.5,-s*.35+w*4);ctx.lineTo(-s*1.35,0);ctx.lineTo(-s*1.5,s*.35+w*4);ctx.fill();ctx.beginPath();ctx.ellipse(0,0,s,s*.38,0,0,7);ctx.fill();ctx.fillStyle='#cfe3f7';ctx.beginPath();ctx.ellipse(s*.15,s*.18,s*.75,s*.17,0,0,Math.PI);ctx.fill();ctx.fillStyle=shade(c.col,.8);ctx.beginPath();ctx.ellipse(-s*.1,s*.25,s*.25,s*.08,.5,0,7);ctx.fill();eye(s*.6,-s*.02,s*.06)}
+  ctx.restore();
+}
+function drawKrill(n,t){const k=Math.min(40,6+n*2);for(let i=0;i<k;i++){const a=i*2.4+t*.4,r=12+(i%7)*6,x=W*.5+Math.cos(a)*r*2.2+Math.sin(t*.3)*W*.25,y=H*.5+Math.sin(a*1.3)*r;ctx.fillStyle=i%3?'#ff9fb2':'#ffc4d0';ctx.beginPath();ctx.ellipse(x,y,3,1.6,a,0,7);ctx.fill()}}
+function drawIcon(el,c){const g=el.getContext('2d'),o=ctx;g.fillStyle='#0a2a40';g.fillRect(0,0,104,104);const gr=g.createLinearGradient(0,0,0,104);gr.addColorStop(0,'#1d5f86');gr.addColorStop(1,'#0a2a40');g.fillStyle=gr;g.fillRect(0,0,104,104);
+  if(c.shape==='krill'){for(let i=0;i<14;i++){g.fillStyle=i%3?'#ff9fb2':'#ffc4d0';g.beginPath();g.ellipse(52+Math.cos(i*2.4)*(10+i*2),52+Math.sin(i*2.4)*(8+i*1.5),6,3,i,0,7);g.fill()}return}
+  ctx=g;const sc={fish:22,puffer:22,jelly:24,octo:22,turtle:20,ray:22,whale:24}[c.shape];drawCreature(c,c.shape==='whale'?60:c.shape==='turtle'?46:54,c.shape==='octo'?44:c.shape==='jelly'?50:52,1,0,sc);ctx=o}
+let last=performance.now(),acc=0;
+function frame(ts){
+  const dt=Math.min(.1,(ts-last)/1000);last=ts;const t=ts/1000;
+  earn(pps()*dt);
+  ctx.setTransform(DPR,0,0,DPR,0,0);if(bg)ctx.drawImage(bg,0,0,W,H);
+  // kelp sway
+  const th=TH.find(x=>x.id===S.theme)||TH[0];ctx.strokeStyle=shade(th.coral[1],.7);ctx.lineWidth=5;ctx.lineCap='round';[.06,.94].forEach((p,i)=>{for(let j=0;j<2;j++){const x=W*p+j*10*(i?-1:1);ctx.beginPath();ctx.moveTo(x,H*.86);for(let y=1;y<=6;y++)ctx.lineTo(x+Math.sin(t*1.2+y*.6+j)*y*2,H*.86-y*H*.09);ctx.stroke()}});
+  if(own('krill'))drawKrill(own('krill'),t);
+  sw.forEach(s=>{if(s.k==='krill')return;s.x+=s.v*s.d*dt;if(s.x>1.08)s.d=-1;if(s.x<-.08)s.d=1;const y=s.y*H+Math.sin(t*1.3+s.ph)*6;drawCreature(s.c,s.x*W,y,s.d,t+s.ph)});
+  // bubbles
+  if(Math.random()<dt*3)fx.push({b:1,x:Math.random()*W,y:H,r:2+Math.random()*3,v:30+Math.random()*30,l:6});
+  // sunfish (golden)
+  const tn=now();if(!sun&&tn>nextSun){const d=Math.random()<.5?1:-1;sun={x:d>0?-30:W+30,y:H*(.3+Math.random()*.35),d,born:tn}}
+  if(sun){sun.x+=sun.d*W/9*dt;const sy=sun.y+Math.sin(t*2)*10;ctx.save();ctx.globalAlpha=.35+.25*Math.sin(t*8);ctx.fillStyle='#fff3a0';ctx.beginPath();ctx.arc(sun.x,sy,30,0,7);ctx.fill();ctx.restore();drawCreature({shape:'puffer',col:'#ffd23f'},sun.x,sy,sun.d,t*2,17);sun.cy=sy;if(sun.x<-60||sun.x>W+60){sun=null;nextSun=tn+60e3+Math.random()*90e3}}
+  for(let i=fx.length-1;i>=0;i--){const f=fx[i];f.l-=dt;if(f.l<=0){fx.splice(i,1);continue}
+    if(f.b){f.y-=f.v*dt;f.x+=Math.sin(f.y/20)*.4;ctx.strokeStyle='#ffffff88';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(f.x,f.y,f.r,0,7);ctx.stroke();if(f.y<-10)f.l=0}
+    else{f.y-=40*dt;ctx.globalAlpha=Math.min(1,f.l*1.5);ctx.font='700 '+(f.big?22:18)+'px Fredoka,sans-serif';ctx.textAlign='center';ctx.lineWidth=4;ctx.strokeStyle='#0a2a40';ctx.strokeText(f.t,f.x,f.y);ctx.fillStyle=f.big?'#ffd23f':'#fff';ctx.fillText(f.t,f.x,f.y);ctx.globalAlpha=1}}
+  acc+=dt;if(acc>.25){acc=0;render()}
+  requestAnimationFrame(frame);
+}
+scene.addEventListener('pointerdown',e=>{
+  if(e.target.closest('button'))return;
+  const r=scene.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+  if(sun&&Math.hypot(x-sun.x,y-sun.cy)<42){
+    const lump=Math.max(50,pps()*600);S.shells+=1;
+    if(Math.random()<.5){S.frenzyUntil=now()+30e3;fx.push({t:'Frenzy! 7× for 30s',x,y,l:1.8,big:1})}else{earn(lump);fx.push({t:'+'+fmt(lump)+'  +1 🐚',x,y,l:1.8,big:1})}
+    sun=null;nextSun=now()+60e3+Math.random()*90e3;save();return}
+  const v=tapVal();earn(v);S.taps++;fx.push({t:'+'+fmt(v),x,y:y-8,l:1});for(let i=0;i<3;i++)fx.push({b:1,x:x+(Math.random()-.5)*16,y,r:2+Math.random()*3,v:60+Math.random()*40,l:1.2});
+});
+new ResizeObserver(resize).observe(scene);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save();else if(now()-S.saved>60e3){offline();save()}});
+window.addEventListener('pagehide',save);
+setInterval(save,5000);
+window.claude?.hot?.snapshot?.(()=>({S}));
+function start(data){load(data);CR.forEach(addSwimmers);resize();offline();render(true);requestAnimationFrame(frame)}
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
+}
+</script>
+</body>
+</html>
